@@ -22,7 +22,7 @@ export interface ProdutoLoja {
     preparo: string[]
     /** Preço que vale agora: Pix da campanha, ou produtos.preco fora dela. */
     preco: number
-    /** Preço riscado ("de"): só durante a campanha, e é o preço normal do cadastro. Fora dela, NULL. */
+    /** Preço riscado ("de"): a âncora do cadastro, quando maior que o preço vigente. Senão, NULL. */
     precoDe: number | null
     /** Crédito 1x da tabela aprovada. Só durante a campanha. */
     precoCredito: number | null

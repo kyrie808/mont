@@ -52,7 +52,7 @@ export async function carregarVitrine(): Promise<Vitrine> {
         cliente
             .from('produtos')
             .select(
-                'id, codigo, nome, nome_loja, slug, subtitulo, descricao, categoria, preco, eh_combo, visivel_catalogo, esgotado, destaque, secao_id, ordem_vitrine, selo, beneficios, instrucoes_preparo',
+                'id, codigo, nome, nome_loja, slug, subtitulo, descricao, categoria, preco, preco_ancoragem, eh_combo, visivel_catalogo, esgotado, destaque, secao_id, ordem_vitrine, selo, beneficios, instrucoes_preparo',
             )
             .eq('ativo', true),
         cliente.from('cat_secoes').select('id, nome, slug, descricao').eq('ativa', true).order('ordem'),
