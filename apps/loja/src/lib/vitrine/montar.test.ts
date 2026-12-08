@@ -19,6 +19,7 @@ function produto(id: string, extra: Partial<LinhaProduto> = {}): LinhaProduto {
         descricao: null,
         categoria: null,
         preco: 30,
+        preco_ancoragem: null,
         eh_combo: false,
         visivel_catalogo: true,
         esgotado: false,
@@ -99,22 +100,66 @@ describe('vitrine pelo cadastro', () => {
         expect(disp).toEqual({ esgotado: false, livre: true })
     })
 
-    it('fora de campanha não há preço riscado (a ancoragem do cadastro não vai para a loja)', () => {
-        const p = montarVitrine(dados({ produtos: [produto('balde', { preco: 75 })] })).secoes[0]!.itens[0]!
-        expect([p.preco, p.precoDe, p.precoCredito]).toEqual([75, null, null])
+    // Preço-âncora (decisão de 08/12, revoga a de 03/11): o "de" é a âncora do cadastro, quando maior que o preço vigente.
+    it('fora de campanha, riscado = âncora do cadastro (dados de hoje)', () => {
+        const d = dados({
+            produtos: [
+                produto('balde', { preco: 75, preco_ancoragem: 99, ordem_vitrine: 1 }),
+                produto('baldinho', { preco: 30, preco_ancoragem: 35, ordem_vitrine: 2 }),
+                produto('doce680', { preco: 35, preco_ancoragem: 40, ordem_vitrine: 3 }),
+                produto('abobora400', { preco: 25, preco_ancoragem: null, ordem_vitrine: 4 }),
+            ],
+        })
+        expect(montarVitrine(d).secoes[0]!.itens.map((p) => [p.id, p.precoDe, p.preco, p.precoCredito])).toEqual([
+            ['balde', 99, 75, null],
+            ['baldinho', 35, 30, null],
+            ['doce680', 40, 35, null],
+            ['abobora400', null, 25, null],
+        ])
     })
 
-    it('na campanha, riscado = preço normal do cadastro (75 → 65); sem desconto, sem riscado', () => {
+    it('na campanha, riscado = âncora do cadastro e o preço é o Pix (de 99 por 65)', () => {
         const d = dados({
             campanha: BLACK,
-            produtos: [produto('balde', { preco: 75 }), produto('igual', { preco: 30 })],
+            produtos: [produto('balde', { preco: 75, preco_ancoragem: 99 })],
+            precos: new Map([['balde', { pix: 65, credito: 68 }]]),
+        })
+        const balde = montarVitrine(d).secoes[0]!.itens[0]!
+        expect([balde.precoDe, balde.preco, balde.precoCredito]).toEqual([99, 65, 68])
+    })
+
+    it('sem âncora, ou âncora <= preço vigente: sem riscado (dentro e fora de campanha)', () => {
+        const d = dados({
+            campanha: BLACK,
+            produtos: [
+                produto('sem', { preco: 75, preco_ancoragem: null, ordem_vitrine: 1 }),
+                produto('igual', { preco: 30, preco_ancoragem: 30, ordem_vitrine: 2 }),
+                produto('menor', { preco: 40, preco_ancoragem: 35, ordem_vitrine: 3 }),
+                produto('pixIgual', { preco: 75, preco_ancoragem: 65, ordem_vitrine: 4 }),
+            ],
             precos: new Map([
-                ['balde', { pix: 65, credito: 68 }],
-                ['igual', { pix: 30, credito: 31 }],
+                ['sem', { pix: 65, credito: 68 }],
+                ['pixIgual', { pix: 65, credito: 68 }],
             ]),
         })
-        const [balde, igual] = montarVitrine(d).secoes[0]!.itens
-        expect([balde?.preco, balde?.precoDe, balde?.precoCredito, igual?.precoDe]).toEqual([65, 75, 68, null])
+        expect(montarVitrine(d).secoes[0]!.itens.map((p) => [p.id, p.precoDe])).toEqual([
+            ['sem', null],
+            ['igual', null],
+            ['menor', null],
+            ['pixIgual', null],
+        ])
+    })
+
+    it('combo não usa âncora (o "de" do combo continua sendo o "separado")', () => {
+        const d = dados({
+            produtos: [
+                produto('dupla', { eh_combo: true, preco: 100, preco_ancoragem: 150 }),
+                produto('balde', { preco: 75, preco_ancoragem: 99 }),
+            ],
+            fixos: [{ combo_id: 'dupla', quantidade: 2, brinde: false, componente: { id: 'balde', nome: 'balde' } }],
+        })
+        const dupla = montarVitrine(d).secoes[0]!.itens.find((p) => p.id === 'dupla')
+        expect(dupla && ehCombo(dupla) ? [dupla.precoDe, dupla.ancora] : null).toEqual([null, 150])
     })
 
     it('selo, benefícios e modo de preparo vêm do cadastro', () => {

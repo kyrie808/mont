@@ -7,6 +7,7 @@ import type { ComboLoja, GrupoCombo, ItemFixo, ProdutoLoja, SecaoLoja, Vitrine }
 // - abas = seções ativas da tela Catálogo, na ordem de lá (com a frase da seção); sem seção = "Mais produtos";
 // - ordem = a da tela Catálogo (ordem_vitrine), inclusive a dos combos da campanha;
 // - nome = "Nome na loja" do cadastro, senão o nome; o card mostra o subtítulo do cadastro;
+// - riscado ("de") = preço-âncora do cadastro, se for maior que o preço vigente (08/12; combo usa o "separado");
 // - "Esgotado" do cadastro tira da venda e dos sabores dos combos; o estoque não decide nada;
 // - banner = combo da campanha com "Destaque" no cadastro, senão o primeiro;
 // - texto do combo e "separado" saem dos itens (separado = soma no preço vigente).
@@ -21,6 +22,8 @@ export interface LinhaProduto {
     descricao: string | null
     categoria: string | null
     preco: number
+    /** Preço-âncora da tabela (o "de" riscado). NULL = sem âncora. */
+    preco_ancoragem: number | null
     eh_combo: boolean
     visivel_catalogo: boolean
     esgotado: boolean
@@ -159,6 +162,7 @@ export function montarVitrine(d: DadosVitrine): Vitrine {
 
     const produtoDa = (p: LinhaProduto): ProdutoLoja => {
         const preco = d.precos.get(p.id)
+        const vale = preco ? preco.pix : p.preco
         // Fotos cadastradas no sistema primeiro; sem nenhuma, a composição provisória do combo (se houver).
         const cadastradas = d.imagens.get(p.id) ?? []
         const provisoria = cadastradas.length === 0 ? d.fotoProvisoria(p.codigo) : null
@@ -175,9 +179,10 @@ export function montarVitrine(d: DadosVitrine): Vitrine {
             selo: rotuloSelo(p.selo),
             beneficios: linhas(p.beneficios),
             preparo: linhas(p.instrucoes_preparo),
-            preco: preco ? preco.pix : p.preco,
-            // Riscado só na campanha, e só com o preço normal (já praticado). Fora dela, sem "de/por" (decisão de 03/11).
-            precoDe: preco && p.preco > preco.pix ? p.preco : null,
+            preco: vale,
+            // Riscado = âncora do cadastro, dentro e fora de campanha, só quando maior que o preço que vale agora
+            // (decisão de 08/12, revoga a de 03/11). Combo sobrescreve: o "de" dele é o "separado".
+            precoDe: p.preco_ancoragem !== null && p.preco_ancoragem > vale ? p.preco_ancoragem : null,
             precoCredito: preco ? preco.credito : null,
             disponivel: !p.esgotado,
         }

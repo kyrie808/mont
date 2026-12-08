@@ -202,12 +202,12 @@ export function Loja({ vitrine, whatsapp }: LojaProps) {
                 <Foto url={p.imagemUrl} alt="" largura={56} className="h-14 w-14 shrink-0 rounded-xl" />
                 <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="line-clamp-2 text-sm leading-tight font-bold">{p.nome}</span>
-                    {/* Preço atual primeiro: nem todo produto tem o riscado, e assim a coluna do preço fica alinhada. */}
+                    {/* Riscado antes do preço atual, como nos cartões ("de R$ 40 por R$ 35"). */}
                     <span className="flex items-baseline gap-1.5">
-                        <span className="text-base font-bold">{reais(p.preco)}</span>
                         {p.precoDe !== null && (
                             <span className="text-[11px] text-texto-suave line-through">{reais(p.precoDe)}</span>
                         )}
+                        <span className="text-base font-bold">{reais(p.preco)}</span>
                         {p.selo && <span className={cn(seloClasse, 'self-center')}>{p.selo}</span>}
                     </span>
                 </span>
