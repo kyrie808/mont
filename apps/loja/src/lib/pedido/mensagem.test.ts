@@ -54,7 +54,7 @@ describe('mensagemDoPedido (Parte F)', () => {
         }
         const comBalde: Vitrine = {
             campanha: { nome: 'Black', fim: '2026-11-30T23:59:59-03:00' }, hero: null, combos: [],
-            secoes: [{ id: 's', nome: 'Massas', descricao: null, formato: 'cartoes', itens: [balde] }],
+            secoes: [{ id: 's', nome: 'Massas', descricao: null, formato: 'cartoes', esgotada: false, itens: [balde] }],
         }
         const itens: ItemSacola[] = [{ tipo: 'produto', produtoId: 'balde', quantidade: 1 }]
         const noCartao = mensagemDoPedido({ ...base, total: 65, vitrine: comBalde, itens, pagamento: 'cartao' })

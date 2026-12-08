@@ -74,10 +74,11 @@ export function Loja({ vitrine, whatsapp }: LojaProps) {
     }, [])
 
     // Abas: os combos da campanha (se houver) e as seções da tela Catálogo do sistema interno.
+    // Seção sem nada à venda já vem no fim (montarVitrine); a aba dela fica apagada, sem sumir.
     const secoes = useMemo(
         () => [
-            ...(vitrine.combos.length > 0 ? [{ id: 'combos', rotulo: 'Combos da Black' }] : []),
-            ...vitrine.secoes.map((s) => ({ id: s.id, rotulo: s.nome })),
+            ...(vitrine.combos.length > 0 ? [{ id: 'combos', rotulo: 'Combos da Black', esgotada: false }] : []),
+            ...vitrine.secoes.map((s) => ({ id: s.id, rotulo: s.nome, esgotada: s.esgotada })),
         ],
         [vitrine],
     )
@@ -300,7 +301,35 @@ export function Loja({ vitrine, whatsapp }: LojaProps) {
         </div>
     )
 
+    // Seção sem nada à venda (já no fim da loja): título, "Voltam em breve" e a lista recolhida
+    // atrás do "Ver os N produtos". Cada linha mantém o "Me avisa".
+    const secaoEsgotada = (s: SecaoLoja) => {
+        const combosDaSecao = s.itens.filter(ehCombo)
+        const avulsos = s.itens.filter((p) => !ehCombo(p))
+        return (
+            <section key={s.id} id={s.id} className="flex scroll-mt-16 flex-col gap-1 px-4 pt-6">
+                <h2 className={tituloSecao}>{s.nome}</h2>
+                <span className="text-[13px] text-texto-suave">Voltam em breve</span>
+                <details className="group">
+                    <summary className="mt-2 flex h-11 w-fit cursor-pointer list-none items-center rounded-[22px] bg-areia px-4 text-[13px] font-bold text-marrom hover:bg-linha [&::-webkit-details-marker]:hidden">
+                        <span className="group-open:hidden">
+                            Ver {s.itens.length === 1 ? 'o produto' : `os ${s.itens.length} produtos`}
+                        </span>
+                        <span className="hidden group-open:inline">Esconder</span>
+                    </summary>
+                    <div className="mt-1 flex flex-col gap-1">
+                        {combosDaSecao.length > 0 && (
+                            <div className="flex flex-col gap-3">{combosDaSecao.map(cardCombo)}</div>
+                        )}
+                        {avulsos.map(linhaEsgotada)}
+                    </div>
+                </details>
+            </section>
+        )
+    }
+
     const secaoDaLoja = (s: SecaoLoja, primeira: boolean) => {
+        if (s.esgotada) return secaoEsgotada(s)
         const combosDaSecao = s.itens.filter(ehCombo)
         // Esgotados no fim da seção: na grade, como últimos cards; na lista, depois do divisor.
         const { aVenda, esgotados } = separarEsgotados(s.itens.filter((p) => !ehCombo(p)))
@@ -409,7 +438,9 @@ export function Loja({ vitrine, whatsapp }: LojaProps) {
                             onClick={() => setSecaoAtiva(s.id)}
                             className={cn(
                                 'flex h-11 shrink-0 items-center rounded-[22px] px-4 text-[13px] font-bold no-underline transition-colors duration-150',
-                                s.id === secaoAtiva ? 'bg-marrom text-creme' : 'bg-areia text-marrom hover:bg-linha',
+                                s.id === secaoAtiva
+                                    ? 'bg-marrom text-creme'
+                                    : cn('bg-areia hover:bg-linha', s.esgotada ? 'text-texto-suave' : 'text-marrom'),
                             )}
                         >
                             {s.rotulo}
