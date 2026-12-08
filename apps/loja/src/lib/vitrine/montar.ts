@@ -278,6 +278,7 @@ export function montarVitrine(d: DadosVitrine): Vitrine {
     const secao = (id: string, nome: string, ancora: string, descricao: string | null): SecaoLoja[] => {
         const doGrupo = (porSecao.get(id) ?? []).sort(porOrdem)
         if (doGrupo.length === 0) return []
+        const itens = doGrupo.map(itemDa)
         return [
             {
                 id: ancora,
@@ -285,14 +286,18 @@ export function montarVitrine(d: DadosVitrine): Vitrine {
                 descricao,
                 // Combos da seção sempre vão em cartão próprio; o formato vale para os avulsos.
                 formato: doGrupo.filter((p) => !p.eh_combo).length <= LIMITE_CARTOES ? 'cartoes' : 'lista',
-                itens: doGrupo.map(itemDa),
+                esgotada: itens.every((p) => !p.disponivel),
+                itens,
             },
         ]
     }
-    const secoes = [
+    const naOrdem = [
         ...d.secoes.flatMap((s) => secao(s.id, s.nome, `secao-${s.slug}`, s.descricao)),
         ...secao(SECAO_SEM_SECAO.id, SECAO_SEM_SECAO.nome, SECAO_SEM_SECAO.id, null),
     ]
+    // Seção sem nada à venda vai para o fim (entre elas, a ordem da tela Catálogo); basta 1 item à venda
+    // para ela voltar ao lugar de sempre. Quem decide continua sendo o "Esgotado" do cadastro.
+    const secoes = [...naOrdem.filter((s) => !s.esgotada), ...naOrdem.filter((s) => s.esgotada)]
 
     return { campanha: d.campanha, hero, combos, secoes }
 }

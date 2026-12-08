@@ -80,6 +80,8 @@ export interface SecaoLoja {
     /** Frase sob o título (cat_secoes.descricao, editável na tela Catálogo). */
     descricao: string | null
     formato: FormatoSecao
+    /** Nenhum item à venda: a seção vai para o fim da loja, recolhida. */
+    esgotada: boolean
     itens: ProdutoLoja[]
 }
 

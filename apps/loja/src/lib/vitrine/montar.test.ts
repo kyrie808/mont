@@ -354,3 +354,75 @@ describe('galeria do produto', () => {
         expect(itens.get('combo')?.fotos).toEqual(['/combos/combo.webp'])
     })
 })
+
+describe('seção sem nada à venda vai para o fim', () => {
+    const DOCES = { id: 'sec-doces', nome: 'Doces', slug: 'doces', descricao: null }
+    const ordem = (d: DadosVitrine) => montarVitrine(d).secoes.map((s) => [s.nome, s.esgotada])
+    const hoje = (congeladoLivre: boolean) =>
+        dados({
+            secoes: [RESFRIADOS, CONGELADOS, DOCES],
+            produtos: [
+                produto('massa', { secao_id: RESFRIADOS.id }),
+                produto('chipa', { esgotado: !congeladoLivre }),
+                produto('palito', { esgotado: true }),
+                produto('goiabada', { secao_id: DOCES.id }),
+                produto('cocada', { secao_id: DOCES.id, esgotado: true }),
+            ],
+        })
+
+    it('seção toda esgotada vai para depois das que têm algo à venda (dados de hoje)', () => {
+        expect(ordem(hoje(false))).toEqual([
+            ['Resfriados', false],
+            ['Doces', false],
+            ['Congelados', true],
+        ])
+    })
+
+    it('volta ao lugar da tela Catálogo quando 1 item fica disponível', () => {
+        expect(ordem(hoje(true))).toEqual([
+            ['Resfriados', false],
+            ['Congelados', false],
+            ['Doces', false],
+        ])
+    })
+
+    it('seção parcialmente esgotada fica no lugar, com os itens como antes', () => {
+        const doces = montarVitrine(hoje(false)).secoes.find((s) => s.nome === 'Doces')
+        expect(doces?.itens.map((p) => [p.id, p.disponivel])).toEqual([
+            ['cocada', false],
+            ['goiabada', true],
+        ])
+    })
+
+    it('duas seções esgotadas mantêm entre si a ordem da tela Catálogo', () => {
+        const d = dados({
+            secoes: [CONGELADOS, RESFRIADOS, DOCES],
+            produtos: [
+                produto('chipa', { esgotado: true }),
+                produto('massa', { secao_id: RESFRIADOS.id, esgotado: true }),
+                produto('goiabada', { secao_id: DOCES.id }),
+                produto('solto', { secao_id: null }),
+            ],
+        })
+        expect(ordem(d)).toEqual([
+            ['Doces', false],
+            ['Mais produtos', false],
+            ['Congelados', true],
+            ['Resfriados', true],
+        ])
+    })
+
+    it('combo esgotado conta como esgotado na seção', () => {
+        const d = dados({
+            secoes: [CONGELADOS, RESFRIADOS],
+            produtos: [
+                produto('combo', { eh_combo: true, esgotado: true }),
+                produto('massa', { secao_id: RESFRIADOS.id }),
+            ],
+        })
+        expect(ordem(d)).toEqual([
+            ['Resfriados', false],
+            ['Congelados', true],
+        ])
+    })
+})
